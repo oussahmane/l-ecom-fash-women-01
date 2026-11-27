@@ -1,0 +1,61 @@
+# Testing
+
+Runner: PHPUnit 12, as installed by the Laravel 13 skeleton. `php artisan test` is the command. Tests use SQLite in memory, the sync queue, and the array mailer, already set in `phpunit.xml`.
+
+A feature is not complete until the cases below that apply to it are green. The skeleton's two example tests passed on 27 November 2026. They do not cover the store.
+
+## Catalog
+
+- Creating a product with translations persists French and Arabic.
+- A product without an active variant cannot be activated.
+- Variant prices differ and the selected variant supplies the price.
+- Deactivating a product removes it from the shop and category queries.
+- An inactive product URL returns 404 and does not create an order.
+- A category with products cannot be deleted until products are reassigned.
+- Public queries do not load inactive categories.
+
+## Ordering
+
+- A valid submission writes customer, order, one item, history, and attribution, and redirects to the token URL.
+- The stored total equals database unit price times quantity, plus the wilaya fee.
+- A tampered price in the request does not change the stored total.
+- A variant from another product is rejected.
+- An inactive product or variant is rejected.
+- An undeliverable wilaya is rejected.
+- A commune from another wilaya is rejected.
+- An invalid phone is rejected.
+- Repeating the idempotency key returns the same reference and does not insert a second order.
+- The duplicate window returns the pending order.
+- A thrown mail or Meta client inside the after-commit path leaves the order in place. The transaction test forces a failure before commit and expects zero orders.
+- Changing the catalog price after the order does not change `order_items.unit_price`.
+- Deactivating the product after the order leaves the admin order readable.
+
+## Administration
+
+- Guests receive the Filament login redirect for `/admin`.
+- A user without a staff role cannot access the panel.
+- Staff can update an order along an allowed edge and cannot skip from pending to delivered.
+- A corrective transition without a note fails.
+- Owners can correct with a note, and the history contains both rows.
+- Managers cannot update marketing secrets.
+- Messages can be marked read and archived.
+
+## Marketing
+
+- UTM parameters and `fbclid` from the first request are copied onto the order.
+- Without consent, the marketing event row is `skipped` and the HTTP client is not called.
+- With consent and CAPI enabled, one queue job is pushed and a second dispatch does not create a second event row.
+- A Meta HTTP failure marks the event failed after retries and the order still exists.
+- `Purchase` is not created on submit. It is created when the status becomes the configured purchase status.
+
+## Security
+
+- Order and contact posts without a CSRF token fail.
+- The order rate limiter returns 429 on the excess request.
+- Upload validation rejects an SVG and an oversized file.
+- The confirmation token for one order does not reveal another order.
+- A sequential guess of `/commande/1` is a 404.
+
+## Still to do before calling the suite sufficient
+
+Run the same tests against a MariaDB database once credentials exist, and browse the French and Arabic storefront, including a 360-pixel-wide viewport, after the pages exist.

@@ -1,0 +1,5 @@
+# Catalog files in this directory are public.
+# Refuse to execute scripts if one is uploaded under a misleading name.
+<FilesMatch "(?i)\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

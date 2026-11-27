@@ -1,0 +1,322 @@
+# Database
+
+Engine: MariaDB 10.11 or newer, InnoDB, `utf8mb4_unicode_ci`. All schema changes are Laravel migrations. Monetary columns are `DECIMAL(12,2)`. Translated catalog and page fields are JSON objects `{"fr": "...", "ar": "..."}`.
+
+Framework tables already created by the Laravel skeleton: `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`. Spatie permission tables are published and migrated with the application: `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`.
+
+Tests use SQLite in memory. SQL written for this schema must stay valid on both SQLite and MariaDB 10.11.
+
+## users
+
+Administrators only.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| name | varchar(255) | |
+| email | varchar(255) | unique |
+| email_verified_at | timestamp | nullable |
+| password | varchar(255) | hashed |
+| locale | char(2) | default `fr` |
+| is_active | boolean | default true |
+| last_login_at | timestamp | nullable |
+| remember_token | varchar(100) | nullable |
+| timestamps | | |
+
+## categories
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| slug | varchar(160) | unique |
+| name | json | translated |
+| description | json | nullable, translated |
+| seo_title | json | nullable |
+| seo_description | json | nullable |
+| image_path | varchar(255) | nullable |
+| is_active | boolean | default true |
+| sort_order | unsigned int | default 0 |
+| timestamps | | |
+| deleted_at | timestamp | soft delete |
+
+Index: `(is_active, sort_order)`.
+
+## products
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| category_id | bigint | FK `categories.id`, restrict on delete |
+| slug | varchar(160) | unique |
+| name | json | translated |
+| description | json | translated |
+| seo_title | json | nullable |
+| seo_description | json | nullable |
+| is_active | boolean | default false |
+| is_featured | boolean | default false |
+| is_new_arrival | boolean | default false |
+| sort_order | unsigned int | default 0 |
+| timestamps | | |
+| deleted_at | timestamp | soft delete |
+
+Indexes: `(category_id, is_active)`, `(is_featured, is_active)`, `(is_new_arrival, is_active)`.
+
+## product_images
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| product_id | bigint | FK cascade on delete |
+| path | varchar(255) | random filename under `public/uploads` |
+| alt | json | nullable, translated |
+| width | unsigned smallint | nullable |
+| height | unsigned smallint | nullable |
+| size_bytes | unsigned int | |
+| sort_order | unsigned int | default 0 |
+| is_primary | boolean | default false |
+| timestamps | | |
+
+Index: `(product_id, sort_order)`.
+
+## product_variants
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| product_id | bigint | FK restrict on delete |
+| size | varchar(32) | as entered, for example `S` or `38` |
+| color_code | varchar(32) | stable key, for example `black` |
+| color_label | json | translated label |
+| color_hex | char(7) | nullable swatch |
+| sku | varchar(64) | nullable, unique |
+| price | decimal(12,2) | |
+| is_active | boolean | default true |
+| timestamps | | |
+
+Unique: `(product_id, size, color_code)`.
+
+## wilayas
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| code | char(2) | unique, `01`–`69` |
+| name | json | translated |
+| delivery_fee | decimal(12,2) | nullable until the shop sets it |
+| delivery_note | json | nullable, translated |
+| is_deliverable | boolean | default false |
+| sort_order | unsigned smallint | official code order |
+| timestamps | | |
+
+## communes
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| wilaya_id | bigint | FK restrict on delete |
+| slug | varchar(160) | |
+| name | json | translated |
+| is_active | boolean | default true |
+| timestamps | | |
+
+Unique: `(wilaya_id, slug)`.
+
+## customers
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| full_name | varchar(160) | latest name |
+| phone | varchar(20) | unique E.164 |
+| wilaya_id | bigint | nullable FK, latest address |
+| commune_id | bigint | nullable FK, null on delete |
+| address | varchar(500) | nullable, latest address |
+| notes | text | nullable, internal |
+| locale | char(2) | |
+| timestamps | | |
+
+## order_counters
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| year | smallint | unique |
+| current_value | unsigned int | locked during allocation |
+
+## orders
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| reference | varchar(32) | unique, human reference |
+| access_token | char(64) | unique, confirmation URL |
+| idempotency_key | char(36) | unique |
+| customer_id | bigint | FK restrict on delete |
+| status | varchar(32) | lifecycle key |
+| payment_method | varchar(16) | always `cod` |
+| wilaya_id | bigint | FK restrict |
+| commune_id | bigint | nullable FK, null on delete |
+| customer_name | varchar(160) | snapshot |
+| customer_phone | varchar(20) | snapshot |
+| wilaya_name | varchar(120) | snapshot in the order locale |
+| commune_name | varchar(120) | snapshot |
+| delivery_address | varchar(500) | snapshot |
+| customer_note | text | nullable |
+| locale | char(2) | |
+| currency | char(3) | default `DZD` |
+| subtotal | decimal(12,2) | |
+| delivery_fee | decimal(12,2) | |
+| total | decimal(12,2) | |
+| confirmed_at | timestamp | nullable |
+| preparing_at | timestamp | nullable |
+| shipped_at | timestamp | nullable |
+| delivered_at | timestamp | nullable, revenue date |
+| cancelled_at | timestamp | nullable |
+| timestamps | | |
+
+Indexes: `(status, created_at)`, `(customer_id)`, `(customer_phone)`, `(delivered_at)`.
+
+Check constraint: `status` is one of the six lifecycle keys, and `payment_method = 'cod'`.
+
+## order_items
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| order_id | bigint | unique FK cascade |
+| product_id | bigint | nullable FK, null on delete |
+| product_variant_id | bigint | nullable FK, null on delete |
+| product_name | varchar(180) | snapshot |
+| size | varchar(32) | snapshot |
+| color_label | varchar(80) | snapshot |
+| unit_price | decimal(12,2) | snapshot |
+| quantity | unsigned smallint | |
+| line_total | decimal(12,2) | snapshot |
+| timestamps | | |
+
+The unique `order_id` is deliberate. One order has one line.
+
+## order_status_histories
+
+Append-only. The application does not update or delete these rows.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| order_id | bigint | FK cascade |
+| from_status | varchar(32) | nullable for the first row |
+| to_status | varchar(32) | |
+| user_id | bigint | nullable FK, null on delete |
+| note | text | nullable |
+| created_at | timestamp | |
+
+## messages
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| name | varchar(120) | |
+| phone | varchar(32) | nullable |
+| email | varchar(255) | nullable |
+| subject | varchar(160) | nullable |
+| body | text | |
+| status | varchar(16) | `unread`, `read`, `archived` |
+| locale | char(2) | |
+| ip_address | varchar(45) | nullable |
+| user_agent | varchar(255) | nullable |
+| read_at | timestamp | nullable |
+| timestamps | | |
+
+At least one of phone or email is required by validation. Index: `(status, created_at)`.
+
+## settings
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| group | varchar(64) | index |
+| key | varchar(128) | unique |
+| value | json | nullable public value |
+| secret | text | nullable, encrypted cast |
+| updated_by | bigint | nullable FK users |
+| timestamps | | |
+
+Groups: `general`, `contact`, `social`, `seo`, `commerce`, `pages`, `notifications`, `meta`.
+
+The Meta access token is stored in `secret`. `value` stays null for that row. Cached copies of settings omit secret keys.
+
+## marketing_attributions
+
+One row per order.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| order_id | bigint | unique FK cascade |
+| utm_source | varchar(100) | nullable |
+| utm_medium | varchar(100) | nullable |
+| utm_campaign | varchar(150) | nullable |
+| utm_content | varchar(150) | nullable |
+| utm_term | varchar(150) | nullable |
+| fbclid | varchar(255) | nullable |
+| fbc | varchar(255) | nullable, only after consent |
+| fbp | varchar(255) | nullable, only after consent |
+| landing_url | varchar(500) | nullable |
+| referrer | varchar(500) | nullable |
+| marketing_consent | boolean | default false |
+| consented_at | timestamp | nullable |
+| captured_at | timestamp | |
+| timestamps | | |
+
+## marketing_events
+
+Server-side Meta send log and deduplication record.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| order_id | bigint | nullable FK |
+| event_name | varchar(64) | `OrderSubmitted` or `Purchase` |
+| event_id | varchar(80) | unique |
+| status | varchar(16) | `pending`, `sent`, `failed`, `skipped` |
+| skip_reason | varchar(64) | nullable |
+| payload | json | hashed customer data only, no access token |
+| response | json | nullable |
+| attempts | unsigned tinyint | default 0 |
+| sent_at | timestamp | nullable |
+| last_error | text | nullable |
+| timestamps | | |
+
+Unique: `(order_id, event_name)`.
+
+## activity_logs
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | bigint | primary key |
+| user_id | bigint | nullable FK |
+| log_name | varchar(64) | index |
+| description | varchar(255) | |
+| subject_type | varchar(255) | nullable |
+| subject_id | bigint | nullable |
+| properties | json | nullable |
+| created_at | timestamp | |
+
+Index: `(subject_type, subject_id)`.
+
+## Relationship summary
+
+- A category has many products. A product belongs to one category.
+- A product has many images and many variants.
+- A wilaya has many communes and many orders.
+- A customer has many orders. An order has exactly one item.
+- An order has many status history rows, one attribution, and up to two marketing events.
+- Order item product and variant keys are nullable so snapshot text survives catalog removal.
+- Users record status history and activity. They are not customers.
+
+## Query rules
+
+- Public catalog queries eager-load the primary image and active variants.
+- Shop pages paginate. Homepage blocks load bounded sets.
+- Dashboard aggregates filter on indexed status and date columns.
+- Settings and the active category list are cached and cleared when an administrator saves them.
