@@ -32,4 +32,14 @@ final class Money
     {
         return BigDecimal::of($left)->isEqualTo(BigDecimal::of($right));
     }
+
+    public static function multiply(string $unit, int $quantity): string
+    {
+        return (string) BigDecimal::of($unit)->multipliedBy($quantity)->toScale(2);
+    }
+
+    public static function add(string $left, string $right): string
+    {
+        return (string) BigDecimal::of($left)->plus($right)->toScale(2);
+    }
 }

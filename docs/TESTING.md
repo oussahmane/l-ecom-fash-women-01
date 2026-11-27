@@ -56,6 +56,12 @@ A feature is not complete until the cases below that apply to it are green. The 
 - The confirmation token for one order does not reveal another order.
 - A sequential guess of `/commande/1` is a 404.
 
-## Still to do before calling the suite sufficient
+## What Phase 3 runs
 
-Run the same tests against a MariaDB database once credentials exist, and browse the French and Arabic storefront, including a 360-pixel-wide viewport, after the pages exist.
+`php artisan test` uses SQLite in memory. It covers placement, phone matching, delivery rejection, snapshots, rollback, the duplicate window, status transitions, revenue by `delivered_at`, the confirmation page, role access, the rate limit, the honeypot, and French and Arabic form copy.
+
+`MARIADB_INTEGRATION=1 php artisan test --filter=MariaDb` reads `ecom_fash_wom_db_01` without refreshing it. `MariaDbSchemaTest` checks InnoDB, utf8mb4, `decimal(12,2)`, the status enum, and the unique order line. `MariaDbOrderConcurrencyTest` starts two PHP processes against that database. The same idempotency key produces one order. Two phones produce two references. The same phone, variant, and quantity inside the duplicate window produces one order. The test deletes the rows it creates.
+
+SQLite does not prove the row locks. The concurrency result is the MariaDB run.
+
+Contact messages, settings, and a live Meta HTTP call are still later phases. A Meta failure after several HTTP retries is not claimed here, because this phase does not call Meta.

@@ -6,7 +6,7 @@ Framework tables already created by the Laravel skeleton: `users`, `password_res
 
 Tests use SQLite in memory. SQL written for this schema must stay valid on both SQLite and MariaDB 10.11.
 
-Phase 2 migrated `categories`, `products`, `product_images`, and `product_variants` onto `ecom_fash_wom_db_01`. The remaining tables in this document are specified and are not created yet. Do not drop or rebuild the migrated tables to add them.
+Phase 2 migrated `categories`, `products`, `product_images`, and `product_variants` onto `ecom_fash_wom_db_01`. Phase 3 added `wilayas`, `communes`, `customers`, `order_counters`, `orders`, `order_items`, `order_status_histories`, `marketing_attributions`, and `marketing_events` with new migrations. `messages`, `settings`, and `activity_logs` are still specified only. Do not drop or rebuild a migrated table to add a later one.
 
 ## users
 
@@ -162,8 +162,8 @@ Unique: `(wilaya_id, slug)`.
 | access_token | char(64) | unique, confirmation URL |
 | idempotency_key | char(36) | unique |
 | customer_id | bigint | FK restrict on delete |
-| status | varchar(32) | lifecycle key |
-| payment_method | varchar(16) | always `cod` |
+| status | enum | one of the six lifecycle keys |
+| payment_method | enum | `cod` only |
 | wilaya_id | bigint | FK restrict |
 | commune_id | bigint | nullable FK, null on delete |
 | customer_name | varchar(160) | snapshot |
@@ -186,7 +186,7 @@ Unique: `(wilaya_id, slug)`.
 
 Indexes: `(status, created_at)`, `(customer_id)`, `(customer_phone)`, `(delivered_at)`.
 
-Check constraint: `status` is one of the six lifecycle keys, and `payment_method = 'cod'`.
+This Laravel version has no `Blueprint::check()`. Status and payment method are enums, so MariaDB rejects any other value. SQLite stores the same columns as `varchar` with an inline check. There is no separate `orders_status_check` constraint name.
 
 ## order_items
 

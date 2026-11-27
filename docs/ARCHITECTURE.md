@@ -40,9 +40,8 @@ One Laravel application. Blade renders the public HTML so product content is pre
 
 ```text
 app/
-  Actions/Orders/PlaceOrder.php          (Phase 3)
+  Actions/Orders/PlaceOrder.php
   Actions/Orders/TransitionOrderStatus.php
-  Actions/Customers/UpsertCustomer.php
   Authorization/PermissionMatrix.php
   Console/Commands/CreateAdminCommand.php
   Enums/StaffRole.php
@@ -55,14 +54,23 @@ app/
   Http/Controllers/Storefront/ProductIndexController.php
   Http/Controllers/Storefront/ProductController.php
   Http/Controllers/Storefront/CategoryController.php
+  Http/Controllers/Storefront/ConfirmationController.php
   Catalog/ImageStorage.php
   Catalog/ReassignCategoryProducts.php
   Livewire/Storefront/VariantPicker.php
   Http/Middleware/SetLocale.php
   Http/Middleware/SetAdminLocale.php
   Http/Middleware/SecurityHeaders.php
-  Http/Requests                          (with the first write actions)
+  Http/Middleware/CaptureAttribution.php
   Models/User.php
+  Models/Wilaya.php
+  Models/Commune.php
+  Models/Customer.php
+  Models/Order.php
+  Models/OrderItem.php
+  Models/OrderStatusHistory.php
+  Models/MarketingAttribution.php
+  Models/MarketingEvent.php
   Models/Category.php
   Models/Product.php
   Models/ProductImage.php
@@ -70,8 +78,13 @@ app/
   Policies/UserPolicy.php
   Policies/CategoryPolicy.php
   Policies/ProductPolicy.php
+  Policies/OrderPolicy.php
+  Policies/WilayaPolicy.php
+  Policies/CommunePolicy.php
+  Policies/CustomerPolicy.php
   Support/LocaleUrl.php
   Support/Money.php
+  Support/AlgerianMobile.php
   Support/UniqueSlug.php
 lang/fr, lang/ar
 resources/views/components
@@ -83,7 +96,7 @@ public/fonts
 public/uploads
 ```
 
-Order, delivery, and Meta classes stay out of the tree until their phase. Controllers stay thin. Filament resources cover users, categories, and products.
+Controllers stay thin. Filament resources cover users, categories, products, wilayas, orders, and customers. Orders and customers cannot be created in the admin. The Meta HTTP client is not in the tree. `SendMetaConversion` only marks the stored event skipped.
 
 ## Localization
 
@@ -101,7 +114,7 @@ French is the default (`config/app.php` locale and fallback). Arabic is the seco
 
 The public shell is `resources/views/layouts/storefront.blade.php`. It includes the header, the mobile menu, the language switcher, the main region, and the footer. Social links render only when `STORE_INSTAGRAM_URL` or `STORE_FACEBOOK_URL` is set. Reusable pieces are `x-button`, `x-language-switcher`, `x-form.input`, `x-form.textarea`, `x-form.select`, and `x-loading`.
 
-The admin shell is the Filament panel. Brand text is `config('store.name')`. The primary color is `#6E3B3B`. Outfit and Noto Naskh Arabic are self-hosted from `public/fonts/brand.css` through Filament's local font provider, so the panel does not call a font CDN. The sidebar collapses on desktop. Navigation contains the dashboard, the catalog for `products.manage` and `categories.manage`, and Utilisateurs for `users.manage`. The dashboard view is `resources/views/filament/dashboard/home.blade.php`. It greets the signed-in person and does not show counts. Profile editing includes the locale.
+The admin shell is the Filament panel. Brand text is `config('store.name')`. The primary color is `#6E3B3B`. Outfit and Noto Naskh Arabic are self-hosted from `public/fonts/brand.css` through Filament's local font provider, so the panel does not call a font CDN. The sidebar collapses on desktop. Navigation contains the dashboard, the catalog, commandes for `orders.view`, livraison for `delivery.manage`, and Utilisateurs for `users.manage`. The dashboard view is `resources/views/filament/dashboard/home.blade.php`. It greets the signed-in person and does not show revenue or order counts. Profile editing includes the locale.
 
 ## Request flow
 
@@ -113,7 +126,7 @@ Public routes live under `{locale}` where locale is `fr` or `ar`. A middleware s
 
 `Catalog\ImageStorage` checks size, MIME type via `finfo`, and dimensions via `getimagesize`. It stores the original file on the `uploads` disk (`public/uploads`). It does not re-encode. `php-gd` is not installed.
 
-`Livewire\Storefront\VariantPicker` keeps the selected size and color and loads the matching active variant from the database when it renders. It has no price property.
+`Livewire\Storefront\VariantPicker` keeps the selected size and color and loads the matching active variant from the database when it renders. It has no price property. The order form on that component posts to `PlaceOrder`. Quantity, the wilaya fee, and the total are calculated on the server with `Support\Money`.
 
 ## Storefront design system
 
@@ -124,7 +137,7 @@ The public layout uses these tokens in `resources/css/app.css`:
 - Tailwind spacing stays on a 4-pixel scale. Motion is limited to color and opacity.
 - Logical properties (`start`, `end`, `text-start`) so Arabic alignment flips with `dir="rtl"`.
 - The homepage is the house introduction, the active categories, featured products, new arrivals, and an empty contact statement. The collection sentence stays when no piece is published. It does not invent products or contact details.
-- The product page renders the gallery, title, description, and variant picker on the server. The order area is visible and disabled until Phase 3. There is no cart and no quantity field.
+- The product page renders the gallery, title, description, variant picker, and the order form. A sticky order button on small screens scrolls to the form. There is no cart.
 
 ## Decisions
 
@@ -156,7 +169,9 @@ The public layout uses these tokens in `resources/css/app.css`:
 | D-24 | Build Vite assets before upload. The server does not need Node |
 | D-25 | Homepage blocks and legal pages are structured settings, not a page builder |
 | D-26 | No customer email field. Admin mail is optional and queued |
-| D-27 | Wilayas are seeded inactive until a fee is set. Communes are imported from a reviewed CSV or created by staff |
+| D-27 | Wilayas are seeded with a null fee and delivery closed. A fee does not open delivery by itself. Communes are created by staff. No commune file is imported |
+| D-29 | `ORDER_MAX_QUANTITY` and `ORDER_NOTIFY_EMAIL` live in config until the settings table exists. Meta stays off via `META_CAPI_ENABLED` |
+| D-30 | Status and payment method are database enums. This Laravel release has no schema check builder |
 | D-28 | Laravel Boost and the Filament translation plugin are not dependencies |
 
 ## Risks

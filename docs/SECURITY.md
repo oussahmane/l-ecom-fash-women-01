@@ -97,8 +97,8 @@ Validation errors are shown to visitors. Exception details are logged, not rende
 
 | Action | Limit |
 | --- | --- |
-| Place order, per IP | 5 per minute |
-| Place order, per phone | 3 per hour |
+| Place order, per IP | 5 per minute. A replay of an existing idempotency key does not consume this limit |
+| Place order, per phone | 3 per hour. The same replay exception applies |
 | Contact form, per IP | 3 per 10 minutes |
 | Admin login | Filament default limiter |
 
@@ -108,4 +108,6 @@ cPanel backups are the supported restore path, plus a documented `mysqldump` com
 
 ## Current gap
 
-Panel access is enforced. No owner row is created by the application itself. Run `app:create-admin` once, on the machine that holds the database, when an operator is ready to hold that password. Catalog and order authorization will attach to the permissions above when those modules exist. Until then, a manager or staff member who signs in sees the dashboard and, for the owner only, user management.
+Panel access is enforced. No owner row is created by the application itself. Run `app:create-admin` once, on the machine that holds the database, when an operator is ready to hold that password.
+
+Catalog, delivery, order, and customer resources use the permissions above. Staff can view and update orders and view customers. Staff cannot open delivery settings or record a corrective status. Managers can manage delivery and cannot use `orders.correct`. The public confirmation page is authorized by the 64-character token only. A reference or numeric id is not a URL. The order form does not accept a price, a delivery fee, or a total. A hidden honeypot field rejects scripted posts. Messages, settings, and the Meta HTTP client are still later phases.

@@ -39,6 +39,11 @@ class ProductVariant extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function label(): string
     {
         $color = $this->getTranslation('color_label', app()->getLocale(), false);
@@ -102,6 +107,12 @@ class ProductVariant extends Model
         });
 
         static::deleting(function (ProductVariant $variant): void {
+            if ($variant->orderItems()->exists()) {
+                throw ValidationException::withMessages([
+                    'variant' => __('admin.variants.ordered'),
+                ]);
+            }
+
             $variant->guardLastActiveVariant(false);
         });
     }

@@ -54,6 +54,62 @@ class MariaDbSchemaTest extends TestCase
         }
 
         $this->assertContains(['product_id', 'size', 'color_code'], array_values($columnsByIndex));
+
+        foreach ([
+            'wilayas',
+            'communes',
+            'customers',
+            'order_counters',
+            'orders',
+            'order_items',
+            'order_status_histories',
+            'marketing_attributions',
+            'marketing_events',
+        ] as $name) {
+            $orderTable = $pdo->query(
+                "SELECT ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = ".$pdo->quote($settings['DB_DATABASE'])." AND TABLE_NAME = ".$pdo->quote($name),
+            )->fetch(PDO::FETCH_ASSOC);
+
+            $this->assertSame('InnoDB', $orderTable['ENGINE'], $name);
+            $this->assertStringStartsWith('utf8mb4', $orderTable['TABLE_COLLATION'], $name);
+        }
+
+        foreach ([
+            'wilayas.delivery_fee',
+            'orders.subtotal',
+            'orders.delivery_fee',
+            'orders.total',
+            'order_items.unit_price',
+            'order_items.line_total',
+        ] as $qualified) {
+            [$tableName, $column] = explode('.', $qualified);
+            $money = $pdo->query('SHOW COLUMNS FROM '.$tableName." LIKE ".$pdo->quote($column))->fetch(PDO::FETCH_ASSOC);
+            $this->assertSame('decimal(12,2)', $money['Type'], $qualified);
+        }
+
+        $status = $pdo->query("SHOW COLUMNS FROM orders LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+        $this->assertStringContainsString('pending_confirmation', $status['Type']);
+        $this->assertStringContainsString('delivered', $status['Type']);
+
+        $payment = $pdo->query("SHOW COLUMNS FROM orders LIKE 'payment_method'")->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame("enum('cod')", $payment['Type']);
+
+        $itemIndexes = $pdo->query('SHOW INDEX FROM order_items')->fetchAll(PDO::FETCH_ASSOC);
+        $orderItemUnique = array_filter($itemIndexes, fn (array $index): bool => $index['Column_name'] === 'order_id' && (int) $index['Non_unique'] === 0);
+        $this->assertNotEmpty($orderItemUnique);
+
+        $orderIndexes = $pdo->query('SHOW INDEX FROM orders')->fetchAll(PDO::FETCH_ASSOC);
+        $orderUnique = [];
+
+        foreach ($orderIndexes as $index) {
+            if ((int) $index['Non_unique'] === 0) {
+                $orderUnique[$index['Key_name']][] = $index['Column_name'];
+            }
+        }
+
+        $this->assertContains(['idempotency_key'], array_values($orderUnique));
+        $this->assertContains(['access_token'], array_values($orderUnique));
+        $this->assertContains(['reference'], array_values($orderUnique));
     }
 
     /**

@@ -2,6 +2,8 @@
 
 The diagram shows business entities. Laravel session, cache, and job tables, and the Spatie permission pivot tables, are omitted for readability. Column definitions are in [DATABASE.md](DATABASE.md).
 
+Catalog tables and the order tables through `marketing_events` are migrated. `messages`, `settings`, and `activity_logs` are drawn here and are not created yet.
+
 ```mermaid
 erDiagram
     users ||--o{ order_status_histories : records

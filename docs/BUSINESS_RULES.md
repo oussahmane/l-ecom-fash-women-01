@@ -21,7 +21,7 @@ A variant price below 0.01 DZD is rejected. Public cards show the lowest active 
 
 Catalog uploads accept JPEG, PNG, and WebP only, up to 4 MB, with a longest edge of 6000 px. A product image also needs a shortest edge of 600 px. The stored filename is random and the file is written under `public/uploads`. PHP GD is not installed, so the file is stored as uploaded. It is not resized, re-encoded, or stripped of metadata.
 
-The public order form is closed until Phase 3. The product page shows a disabled order action and does not submit an order.
+The order form is on the product page, in French and Arabic. There is no cart and no separate checkout. A wilaya starts with a null fee and `is_deliverable` false. Saving a fee does not turn delivery on. Staff set the fee and the flag separately, and a deliverable wilaya with a null fee is rejected. Communes are created in the admin. No unverified commune list is imported. A filled honeypot is rejected. Repeating an idempotency key returns the original order before the rate limiter runs. `fbc` and `fbp` stay empty until a consent banner exists. Internal notes are history rows, not a column on the order.
 
 ## Customers and delivery
 

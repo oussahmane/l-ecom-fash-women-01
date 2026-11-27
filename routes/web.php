@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Storefront\CategoryController;
+use App\Http\Controllers\Storefront\ConfirmationController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ProductIndexController;
@@ -24,4 +25,7 @@ Route::prefix('{locale}')
         Route::get('/products', ProductIndexController::class)->name('storefront.products');
         Route::get('/products/{slug}', ProductController::class)->name('storefront.product');
         Route::get('/categories/{slug}', CategoryController::class)->name('storefront.category');
+        Route::get('/commande/{token}', ConfirmationController::class)
+            ->where('token', '[A-Fa-f0-9]{64}')
+            ->name('storefront.confirmation');
     });

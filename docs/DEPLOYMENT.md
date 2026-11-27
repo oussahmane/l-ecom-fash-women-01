@@ -99,7 +99,7 @@ cPanel → Cron Jobs → once per minute:
 
 Use the PHP binary selected for 8.4 or 8.5. `which php` inside the cPanel terminal shows the path. Some hosts use `/opt/cpanel/ea-php84/root/usr/bin/php`.
 
-`routes/console.php` will schedule:
+`routes/console.php` schedules:
 
 ```text
 php artisan queue:work --stop-when-empty --max-time=55 --tries=3
@@ -107,7 +107,7 @@ php artisan queue:work --stop-when-empty --max-time=55 --tries=3
 
 every minute without overlapping. That drains the database queue and exits. It is safe on shared hosting. Mail and Meta jobs use this queue. A missed cron delays them. It does not lose orders, because orders are committed before jobs are dispatched.
 
-The scheduler also runs `php artisan queue:prune-failed --hours=168` weekly so `failed_jobs` does not grow forever, and a daily cleanup of expired sessions if the session driver is database (`php artisan session:gc` is handled by Laravel's probability; on a quiet site, schedule it explicitly once a day).
+The scheduler also runs `php artisan queue:prune-failed --hours=168` weekly so `failed_jobs` does not grow forever. Leave `ORDER_NOTIFY_EMAIL` empty until a real desk address exists. `META_CAPI_ENABLED` stays false. Neither value is invented in the repository.
 
 ## HTTPS
 

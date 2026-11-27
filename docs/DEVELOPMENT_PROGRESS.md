@@ -52,7 +52,7 @@ What this phase added:
 
 ## Phase 2 — Catalog
 
-Completed 27 November 2026, pending review before Phase 3.
+Completed 27 November 2026 and reviewed before Phase 3.
 
 What this phase added:
 
@@ -73,7 +73,24 @@ What this phase added:
 
 ## Phase 3 — Ordering
 
-Not started. Product page, order action, delivery fees, confirmation page.
+Implemented 27 November 2026. Pending review before Phase 4.
+
+What this phase added:
+
+- Incremental migrations from `2026_11_27_200000_create_wilayas_table` through `2026_11_27_200800_create_marketing_events_table`. Applied to `ecom_fash_wom_db_01`. No existing table was dropped, truncated, or rebuilt.
+- `WilayaSeeder` inserts codes 01–69 with a null fee and delivery closed. A second run does not overwrite a fee or the deliverable flag. Communes are not seeded.
+- `PlaceOrder` creates the customer, one order line, the pending status history, attribution, and a pending `OrderSubmitted` event in one transaction. Prices and the delivery fee come from the database through Brick Math. The confirmation URL uses a random token.
+- Repeating an idempotency key returns the original order. The same phone, variant, and quantity within three minutes does the same while the order is pending. MariaDB deadlocks are retried.
+- Filament wilaya, order, and customer resources. Staff update status only along the allowed edges. Corrective changes require `orders.correct` and a note. The order list exports the filtered rows without the token.
+- The product page form is French and Arabic, including RTL. The confirmation page omits the phone number and the address.
+- `routes/console.php` runs `queue:work --stop-when-empty` every minute and prunes failed jobs weekly. Mail is sent only when `ORDER_NOTIFY_EMAIL` is set. The Meta job marks the event skipped and does not call Meta.
+
+### Not in this phase
+
+- Dashboard revenue or order counts.
+- The settings table, contact messages, and activity logs.
+- A commune import. Staff add communes.
+- Pixel, the consent banner, and the Meta HTTP client. Phase 4 has not been started.
 
 ## Phase 4 — Administration
 
@@ -94,7 +111,7 @@ Not started. The procedure is written in [DEPLOYMENT.md](DEPLOYMENT.md) so later
 ## Known gaps
 
 - PHP `gd` is not installed. Catalog uploads are validated and stored as originals. Resizing, re-encoding, and metadata stripping wait for `php-gd`.
-- MariaDB `ecom_fash_wom_db_01` has the framework tables, the permission tables, the user profile columns, and the four catalog tables. The seven categories are seeded. No administrator row is seeded. No product rows are seeded.
-- Wilaya and commune reference data are not seeded. They need a list checked against the Journal officiel and a reviewed commune import.
+- MariaDB `ecom_fash_wom_db_01` has the framework tables, the permission tables, the user profile columns, the four catalog tables, and the Phase 3 order tables. The seven categories and 69 wilayas are seeded. Delivery is closed on every wilaya. No administrator, product, customer, or order row is seeded.
+- Communes are empty until staff add them. Do not import an unverified list of 1,541 communes.
 - Store name, phone, address, and social links are not known yet. The public name comes from `STORE_NAME`. Social links come from `STORE_INSTAGRAM_URL` and `STORE_FACEBOOK_URL` and stay hidden when empty.
-- Product and category slugs are shared by `/fr` and `/ar`, as decided in D-13. Ordering is still Phase 3.
+- Product and category slugs are shared by `/fr` and `/ar`, as decided in D-13. Confirmation URLs are `/fr/commande/{token}` and `/ar/commande/{token}`.

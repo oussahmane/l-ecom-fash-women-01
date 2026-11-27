@@ -94,8 +94,9 @@ class StorefrontCatalogTest extends TestCase
             ->assertSee('rel="canonical"', false)
             ->assertSee('og:title', false)
             ->assertSee('AggregateOffer', false)
-            ->assertSee(__('store.product.order_body'), false)
-            ->assertDontSee('name="quantity"', false);
+            ->assertSee(__('store.order.cod'), false)
+            ->assertSee(__('store.order.quantity'), false)
+            ->assertDontSee('wire:model="price"', false);
 
         $this->get('/ar/products/robe-elegante')
             ->assertOk()
