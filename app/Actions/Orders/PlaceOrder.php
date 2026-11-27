@@ -12,6 +12,8 @@ use App\Models\OrderCounter;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Wilaya;
+use App\Models\User;
+use App\Notifications\NewOrderAlert;
 use App\Notifications\OrderPlaced;
 use App\Orders\OrderDraft;
 use App\Support\AlgerianMobile;
@@ -165,6 +167,16 @@ final class PlaceOrder
 
             if (is_string($email) && $email !== '') {
                 Notification::route('mail', $email)->notify(new OrderPlaced($order));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            $recipients = User::query()->permission('orders.view')->where('is_active', true)->get();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new NewOrderAlert($order->id, $order->reference));
             }
         } catch (Throwable $exception) {
             report($exception);

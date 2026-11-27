@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Activity\ActivityLogger;
 use App\Enums\StaffRole;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
@@ -74,5 +75,11 @@ class EditUser extends EditRecord
         if ($this->roleName !== null) {
             $this->getRecord()->syncRoles([$this->roleName]);
         }
+
+        $actor = auth()->user();
+        ActivityLogger::record($actor instanceof User ? $actor : null, 'users', 'users.saved', $this->getRecord(), [
+            'role' => $this->roleName,
+            'is_active' => (bool) $this->getRecord()->is_active,
+        ]);
     }
 }

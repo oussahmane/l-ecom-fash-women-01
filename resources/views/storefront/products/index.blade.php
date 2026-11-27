@@ -1,11 +1,11 @@
 @extends('layouts.storefront')
 
-@section('title', __('store.products.index_title').' — '.config('store.name'))
+@section('title', __('store.products.index_title').' — '.\App\Support\StoreConfig::name())
 @section('description', __('store.products.index_description'))
 
 @section('content')
     <section class="mx-auto max-w-6xl px-5 py-16">
-        <p class="text-xs tracking-[0.22em] text-muted uppercase">{{ config('store.name') }}</p>
+        <p class="text-xs tracking-[0.22em] text-muted uppercase">{{ \App\Support\StoreConfig::name() }}</p>
         <h1 class="font-display mt-4 text-5xl">{{ __('store.products.index_title') }}</h1>
 
         @if ($categories->isNotEmpty())

@@ -1,7 +1,11 @@
 <header class="sticky top-0 z-40 border-b border-line bg-cream/95 backdrop-blur">
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4">
         <a href="{{ route('storefront.home', ['locale' => app()->getLocale()]) }}" class="font-display text-2xl tracking-tight text-ink">
-            {{ config('store.name') }}
+            @if ($logo = \App\Support\StoreConfig::asset('brand.logo'))
+                <img src="{{ $logo }}" alt="{{ \App\Support\StoreConfig::name() }}" class="h-8 w-auto">
+            @else
+                {{ \App\Support\StoreConfig::name() }}
+            @endif
         </a>
 
         <nav class="hidden items-center gap-8 text-sm md:flex" aria-label="{{ __('store.nav.home') }}">

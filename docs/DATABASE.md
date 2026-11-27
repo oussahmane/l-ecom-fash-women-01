@@ -6,7 +6,7 @@ Framework tables already created by the Laravel skeleton: `users`, `password_res
 
 Tests use SQLite in memory. SQL written for this schema must stay valid on both SQLite and MariaDB 10.11.
 
-Phase 2 migrated `categories`, `products`, `product_images`, and `product_variants` onto `ecom_fash_wom_db_01`. Phase 3 added `wilayas`, `communes`, `customers`, `order_counters`, `orders`, `order_items`, `order_status_histories`, `marketing_attributions`, and `marketing_events` with new migrations. `messages`, `settings`, and `activity_logs` are still specified only. Do not drop or rebuild a migrated table to add a later one.
+Phase 2 migrated `categories`, `products`, `product_images`, and `product_variants` onto `ecom_fash_wom_db_01`. Phase 3 added `wilayas`, `communes`, `customers`, `order_counters`, `orders`, `order_items`, `order_status_histories`, `marketing_attributions`, and `marketing_events`. Phase 4 added `messages`, `settings`, `activity_logs`, and the Laravel `notifications` table. Each phase used a new migration. Do not drop or rebuild a migrated table to add a later one.
 
 ## users
 
@@ -230,14 +230,16 @@ Append-only. The application does not update or delete these rows.
 | email | varchar(255) | nullable |
 | subject | varchar(160) | nullable |
 | body | text | |
+| preferred_contact | varchar(16) | nullable, `phone` or `email` |
 | status | varchar(16) | `unread`, `read`, `archived` |
 | locale | char(2) | |
 | ip_address | varchar(45) | nullable |
 | user_agent | varchar(255) | nullable |
 | read_at | timestamp | nullable |
+| archived_at | timestamp | nullable |
 | timestamps | | |
 
-At least one of phone or email is required by validation. Index: `(status, created_at)`.
+At least one of phone or email is required. A phone, when present, must be an Algerian mobile. Index: `(status, created_at)`. Messages are not deleted by the inbox. `preferred_contact` and `archived_at` are stored so the desk can see how the sender asked to be reached and when a message was archived.
 
 ## settings
 
@@ -251,9 +253,11 @@ At least one of phone or email is required by validation. Index: `(status, creat
 | updated_by | bigint | nullable FK users |
 | timestamps | | |
 
-Groups: `general`, `contact`, `social`, `seo`, `commerce`, `pages`, `notifications`, `meta`.
+Groups in use: `general`, `contact`, `social`, `seo`, `pages`, `meta`, `brand`. Public text is stored as JSON `{"text": "..."}`. An empty field stores `value` null.
 
-The Meta access token is stored in `secret`. `value` stays null for that row. Cached copies of settings omit secret keys.
+`ORDER_MAX_QUANTITY` and `ORDER_NOTIFY_EMAIL` stay in environment configuration. Currency stays DZD and is not a saved setting. The Meta access token is stored in `secret` with Laravel's encrypted cast. `value` stays null for that row. A blank token field does not erase a stored token.
+
+`store.public-settings` caches public rows for one hour as key to text. Secret rows are omitted. The cache is forgotten when a setting is saved. The Pixel ID is a public value and is not sent anywhere in this phase.
 
 ## marketing_attributions
 
@@ -312,7 +316,11 @@ Unique: `(order_id, event_name)`.
 | properties | json | nullable |
 | created_at | timestamp | |
 
-Index: `(subject_type, subject_id)`.
+Index: `(subject_type, subject_id)`. There is no `updated_at`. The panel can list these rows and cannot edit or delete them. Properties omit passwords, tokens, message bodies, and customer phone numbers.
+
+## notifications
+
+Laravel's database notification table. `id` is a UUID. `data` holds a title and an admin URL. Order alerts include the reference and omit the customer phone. The table is written after the order or message commits. A notification failure does not roll back that record.
 
 ## Relationship summary
 

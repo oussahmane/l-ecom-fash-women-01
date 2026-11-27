@@ -22,7 +22,7 @@ class ListOrders extends ListRecords
 
                     return response()->streamDownload(function () use ($orders): void {
                         $handle = fopen('php://output', 'w');
-                        fputcsv($handle, ['reference', 'customer', 'phone', 'product', 'size', 'color', 'quantity', 'subtotal', 'delivery_fee', 'total', 'status', 'created_at', 'delivered_at']);
+                        fputcsv($handle, ['reference', 'customer', 'phone', 'product', 'variant', 'quantity', 'subtotal', 'delivery_fee', 'total', 'status', 'wilaya', 'date', 'delivered_at']);
 
                         foreach ($orders as $order) {
                             /** @var Order $order */
@@ -31,13 +31,13 @@ class ListOrders extends ListRecords
                                 $order->customer_name,
                                 $order->customer_phone,
                                 $order->item?->product_name,
-                                $order->item?->size,
-                                $order->item?->color_label,
+                                trim(($order->item?->size ?? '').' '.($order->item?->color_label ?? '')),
                                 $order->item?->quantity,
                                 $order->subtotal,
                                 $order->delivery_fee,
                                 $order->total,
                                 $order->status->value,
+                                $order->wilaya_name,
                                 $order->created_at?->toDateTimeString(),
                                 $order->delivered_at?->toDateTimeString(),
                             ]);

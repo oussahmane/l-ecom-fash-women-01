@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 use Spatie\Translatable\HasTranslations;
 
 #[Fillable([
@@ -30,6 +32,22 @@ class Commune extends Model
     public function wilaya(): BelongsTo
     {
         return $this->belongsTo(Wilaya::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Commune $commune): void {
+            if ($commune->orders()->exists()) {
+                throw ValidationException::withMessages([
+                    'commune' => __('admin.delivery.commune_ordered'),
+                ]);
+            }
+        });
     }
 
     /**

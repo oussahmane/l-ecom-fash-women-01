@@ -110,6 +110,28 @@ class MariaDbSchemaTest extends TestCase
         $this->assertContains(['idempotency_key'], array_values($orderUnique));
         $this->assertContains(['access_token'], array_values($orderUnique));
         $this->assertContains(['reference'], array_values($orderUnique));
+
+        foreach (['messages', 'settings', 'activity_logs', 'notifications'] as $name) {
+            $operations = $pdo->query(
+                "SELECT ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = ".$pdo->quote($settings['DB_DATABASE'])." AND TABLE_NAME = ".$pdo->quote($name),
+            )->fetch(PDO::FETCH_ASSOC);
+
+            $this->assertSame('InnoDB', $operations['ENGINE'], $name);
+            $this->assertStringStartsWith('utf8mb4', $operations['TABLE_COLLATION'], $name);
+        }
+
+        $messageColumns = $pdo->query('SHOW COLUMNS FROM messages')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('preferred_contact', $messageColumns);
+        $this->assertContains('archived_at', $messageColumns);
+        $this->assertContains('read_at', $messageColumns);
+
+        $settingColumns = $pdo->query('SHOW COLUMNS FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('secret', $settingColumns);
+        $this->assertContains('value', $settingColumns);
+
+        $activityColumns = $pdo->query('SHOW COLUMNS FROM activity_logs')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertNotContains('updated_at', $activityColumns);
+        $this->assertContains('properties', $activityColumns);
     }
 
     /**

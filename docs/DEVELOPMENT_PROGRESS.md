@@ -73,7 +73,7 @@ What this phase added:
 
 ## Phase 3 — Ordering
 
-Implemented 27 November 2026. Pending review before Phase 4.
+Implemented 27 November 2026. Reviewed before Phase 4.
 
 What this phase added:
 
@@ -90,11 +90,28 @@ What this phase added:
 - Dashboard revenue or order counts.
 - The settings table, contact messages, and activity logs.
 - A commune import. Staff add communes.
-- Pixel, the consent banner, and the Meta HTTP client. Phase 4 has not been started.
+- Pixel, the consent banner, and the Meta HTTP client. Those stay in Phase 5.
 
 ## Phase 4 — Administration
 
-Not started. Dashboard metrics, order operations, customers, messages, settings.
+Implemented 27 November 2026. Pending review before Phase 5.
+
+What this phase added:
+
+- Migrations `2026_11_27_210000_create_messages_table` through `2026_11_27_210300_create_notifications_table`, applied to `ecom_fash_wom_db_01`. No existing table was dropped, truncated, or rebuilt.
+- Dashboard widgets for order counts, delivered revenue, charts, and recent activity. Counts use `created_at`. Revenue uses status `delivered` and `delivered_at`. Periods are today, yesterday, 7 days, 30 days, this month, last month, and a custom range. Chart series are a display of those totals.
+- Order columns for the product, size, color, and quantity. Search covers reference, name, and phone. Filters cover status, wilaya, and dates. CSV stays a panel action and adds the product, variant, quantity, and wilaya. The print sheet reads snapshots.
+- Customer list aggregates and a detail page. Matching still uses the normalized mobile number.
+- Public French and Arabic contact form, rate limit, honeypot, and a message inbox with read, unread, and archive.
+- Owner settings for the store name, contact, social links, SEO, footer, logo, favicon, share image, and Pixel ID. The Conversions API token is encrypted and is not sent.
+- Activity rows for catalog, delivery, orders, settings, users, and messages. Staff can read the log and cannot change it.
+- Database notifications for new orders and new messages. They are queued after commit.
+
+### Not in this phase
+
+- Pixel, the consent banner, and any Meta HTTP request. Phase 5 has not been started.
+- A commune import. Staff add communes.
+- Moving `ORDER_MAX_QUANTITY` or `ORDER_NOTIFY_EMAIL` into the settings table.
 
 ## Phase 5 — Marketing
 
@@ -111,7 +128,7 @@ Not started. The procedure is written in [DEPLOYMENT.md](DEPLOYMENT.md) so later
 ## Known gaps
 
 - PHP `gd` is not installed. Catalog uploads are validated and stored as originals. Resizing, re-encoding, and metadata stripping wait for `php-gd`.
-- MariaDB `ecom_fash_wom_db_01` has the framework tables, the permission tables, the user profile columns, the four catalog tables, and the Phase 3 order tables. The seven categories and 69 wilayas are seeded. Delivery is closed on every wilaya. No administrator, product, customer, or order row is seeded.
+- MariaDB `ecom_fash_wom_db_01` has the framework tables, the permission tables, the user profile columns, the catalog tables, the order tables, and the Phase 4 tables `messages`, `settings`, `activity_logs`, and `notifications`. The seven categories and 69 wilayas are seeded. Delivery is closed on every wilaya. No administrator, product, customer, order, message, or setting row is seeded.
 - Communes are empty until staff add them. Do not import an unverified list of 1,541 communes.
 - Store name, phone, address, and social links are not known yet. The public name comes from `STORE_NAME`. Social links come from `STORE_INSTAGRAM_URL` and `STORE_FACEBOOK_URL` and stay hidden when empty.
 - Product and category slugs are shared by `/fr` and `/ar`, as decided in D-13. Confirmation URLs are `/fr/commande/{token}` and `/ar/commande/{token}`.

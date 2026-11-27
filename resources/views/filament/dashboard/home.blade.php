@@ -4,7 +4,7 @@
 @endphp
 
 <section class="mx-auto max-w-3xl rounded-xl border border-gray-200 bg-white p-8">
-    <p class="text-sm text-gray-500">{{ config('store.name') }}</p>
+    <p class="text-sm text-gray-500">{{ \App\Support\StoreConfig::name() }}</p>
     <h2 class="mt-3 text-2xl font-semibold text-gray-950">
         {{ __('admin.dashboard.greeting', ['name' => $user?->name]) }}
     </h2>

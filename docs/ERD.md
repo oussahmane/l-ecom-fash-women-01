@@ -2,12 +2,14 @@
 
 The diagram shows business entities. Laravel session, cache, and job tables, and the Spatie permission pivot tables, are omitted for readability. Column definitions are in [DATABASE.md](DATABASE.md).
 
-Catalog tables and the order tables through `marketing_events` are migrated. `messages`, `settings`, and `activity_logs` are drawn here and are not created yet.
+Catalog tables, the order tables through `marketing_events`, and the Phase 4 tables `messages`, `settings`, `activity_logs`, and `notifications` are migrated. `messages` has no foreign key. `settings.updated_by` and `activity_logs.user_id` point at users and become null if that user is removed.
 
 ```mermaid
 erDiagram
     users ||--o{ order_status_histories : records
     users ||--o{ activity_logs : performs
+    users ||--o{ settings : edits
+    users ||--o{ notifications : receives
     users }o--o{ roles : "via model_has_roles"
 
     categories ||--o{ products : contains

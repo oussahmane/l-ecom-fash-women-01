@@ -1,6 +1,6 @@
 @extends('layouts.storefront')
 
-@section('title', ($category->translated('seo_title') ?: $category->name).' — '.config('store.name'))
+@section('title', ($category->translated('seo_title') ?: $category->name).' — '.\App\Support\StoreConfig::name())
 @section('description', $category->translated('seo_description') ?: ($category->translated('description') ?: __('store.meta.description')))
 
 @section('content')

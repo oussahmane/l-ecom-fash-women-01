@@ -25,7 +25,7 @@
     ];
 @endphp
 
-@section('title', $title.' — '.config('store.name'))
+@section('title', $title.' — '.\App\Support\StoreConfig::name())
 @section('description', \Illuminate\Support\Str::limit(strip_tags($description), 160, ''))
 
 @push('head')

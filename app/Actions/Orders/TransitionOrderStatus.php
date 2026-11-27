@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Activity\ActivityLogger;
 use App\Enums\OrderStatus;
 use App\Jobs\Marketing\SendMetaConversion;
 use App\Models\MarketingEvent;
@@ -63,6 +64,11 @@ final class TransitionOrderStatus
 
             $dispatchPurchase = $this->recordPurchase($locked, $to);
 
+            ActivityLogger::record($actor, 'orders', $corrective ? 'orders.corrected' : 'orders.status_changed', $locked, [
+                'from' => $from->value,
+                'to' => $to->value,
+            ]);
+
             return $locked->refresh();
         });
 
@@ -95,6 +101,8 @@ final class TransitionOrderStatus
                 'note' => $note,
                 'created_at' => now(),
             ]);
+
+            ActivityLogger::record($actor, 'orders', 'orders.note_added', $locked, []);
 
             return $locked;
         });

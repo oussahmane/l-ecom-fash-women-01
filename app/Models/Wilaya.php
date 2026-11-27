@@ -67,6 +67,14 @@ class Wilaya extends Model
                 ]);
             }
         });
+
+        static::deleting(function (Wilaya $wilaya): void {
+            if ($wilaya->orders()->exists()) {
+                throw ValidationException::withMessages([
+                    'wilaya' => __('admin.delivery.wilaya_ordered'),
+                ]);
+            }
+        });
     }
 
     /**

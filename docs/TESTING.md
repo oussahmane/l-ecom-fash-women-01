@@ -64,4 +64,10 @@ A feature is not complete until the cases below that apply to it are green. The 
 
 SQLite does not prove the row locks. The concurrency result is the MariaDB run.
 
-Contact messages, settings, and a live Meta HTTP call are still later phases. A Meta failure after several HTTP retries is not claimed here, because this phase does not call Meta.
+## What Phase 4 runs
+
+`php artisan test` adds `tests/Feature/Admin/OperationsTest.php`. It checks an empty dashboard, delivered-only revenue dated by `delivered_at`, a reversed custom range, contact validation, the honeypot, the 3-per-10-minute limit, the public Livewire form, owner-only settings, encrypted token storage, order search, the print view, CSV export inside the panel, a guest miss on `/orders.csv`, the order notification payload, and refusal to delete a wilaya or commune that an order uses.
+
+`MariaDbSchemaTest` now also checks `messages`, `settings`, `activity_logs`, and `notifications` for InnoDB and utf8mb4. It does not refresh the live database.
+
+A live Meta HTTP call is still Phase 5. A Meta failure after several HTTP retries is not claimed here, because this phase does not call Meta.

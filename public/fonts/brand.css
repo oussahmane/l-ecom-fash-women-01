@@ -72,8 +72,54 @@
 
 html.fi {
     --font-family: 'Outfit', 'Noto Naskh Arabic', sans-serif !important;
+    background-color: #F6F3EE;
+    color: #1A1814;
 }
 
 html.fi[dir='rtl'] {
     --font-family: 'Noto Naskh Arabic', 'Outfit', sans-serif !important;
+}
+
+html.fi[dir='rtl'] .fi-wi-stats-overview-stat-value {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: right;
+    white-space: nowrap;
+}
+
+html.fi .fi-body,
+html.fi .fi-main,
+html.fi .fi-main-ctn {
+    background-color: #F6F3EE;
+}
+
+html.fi .fi-sidebar,
+html.fi .fi-sidebar-header,
+html.fi .fi-topbar {
+    background-color: #FFFCF8;
+    border-color: #E6E0D6;
+}
+
+html.fi .record-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+    font-size: 0.925rem;
+}
+
+html.fi .record-sheet dt {
+    color: #6F675E;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+html.fi .record-sheet dd {
+    margin: 0.2rem 0 0;
+    color: #1A1814;
+}
+
+html.fi .record-wide {
+    grid-column: 1 / -1;
 }

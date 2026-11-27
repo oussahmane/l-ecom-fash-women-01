@@ -31,7 +31,8 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->passwordReset()
             ->profile(EditProfile::class, isSimple: false)
-            ->brandName(fn (): string => (string) config('store.name'))
+            ->brandName(fn (): string => \App\Support\StoreConfig::name())
+            ->databaseNotifications()
             ->colors([
                 'primary' => [
                     50 => '#FBF8F6',

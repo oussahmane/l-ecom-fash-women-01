@@ -1,6 +1,6 @@
 @extends('layouts.storefront')
 
-@section('title', __('store.confirmation.title').' — '.config('store.name'))
+@section('title', __('store.confirmation.title').' — '.\App\Support\StoreConfig::name())
 @section('description', __('store.confirmation.lead'))
 
 @push('head')
@@ -9,7 +9,7 @@
 
 @section('content')
     <article class="mx-auto max-w-3xl px-5 py-16">
-        <p class="text-xs tracking-[0.22em] text-muted uppercase">{{ config('store.name') }}</p>
+        <p class="text-xs tracking-[0.22em] text-muted uppercase">{{ \App\Support\StoreConfig::name() }}</p>
         <h1 class="font-display mt-4 text-5xl">{{ __('store.confirmation.title') }}</h1>
         <p class="mt-6 max-w-xl text-sm leading-relaxed text-muted">{{ __('store.confirmation.lead') }}</p>
         <p class="mt-8 font-display text-3xl">{{ $order->reference }}</p>

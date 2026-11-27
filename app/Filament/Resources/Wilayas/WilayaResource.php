@@ -64,8 +64,8 @@ class WilayaResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->label(__('admin.delivery.code'))->sortable(),
-                TextColumn::make('name')->label(__('admin.catalog.name')),
+                TextColumn::make('code')->label(__('admin.delivery.code'))->searchable()->sortable(),
+                TextColumn::make('name')->label(__('admin.catalog.name'))->searchable(),
                 TextColumn::make('delivery_fee')
                     ->label(__('admin.delivery.fee'))
                     ->formatStateUsing(fn (?string $state): string => $state ? \App\Support\Money::format($state) : '—'),

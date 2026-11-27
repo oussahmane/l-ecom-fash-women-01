@@ -170,7 +170,7 @@ The public layout uses these tokens in `resources/css/app.css`:
 | D-25 | Homepage blocks and legal pages are structured settings, not a page builder |
 | D-26 | No customer email field. Admin mail is optional and queued |
 | D-27 | Wilayas are seeded with a null fee and delivery closed. A fee does not open delivery by itself. Communes are created by staff. No commune file is imported |
-| D-29 | `ORDER_MAX_QUANTITY` and `ORDER_NOTIFY_EMAIL` live in config until the settings table exists. Meta stays off via `META_CAPI_ENABLED` |
+| D-29 | `ORDER_MAX_QUANTITY` and `ORDER_NOTIFY_EMAIL` stay in config. Store name, contact, social links, SEO, footer, logo, and the Pixel ID live in `settings`. The Conversions API token is encrypted there and is not sent. Meta HTTP stays off |
 | D-30 | Status and payment method are database enums. This Laravel release has no schema check builder |
 | D-28 | Laravel Boost and the Filament translation plugin are not dependencies |
 

@@ -96,6 +96,17 @@ return [
     'contact' => [
         'title' => 'Contact',
         'empty' => 'Les coordonnées de la maison seront affichées ici dès qu’elles seront enregistrées.',
+        'name' => 'Nom complet',
+        'phone' => 'Téléphone mobile',
+        'email' => 'E-mail',
+        'address' => 'Adresse',
+        'preferred' => 'Moyen de contact préféré',
+        'subject' => 'Sujet',
+        'message' => 'Message',
+        'send' => 'Envoyer',
+        'sent' => 'Le message est enregistré. La maison le lira.',
+        'phone_or_email' => 'Indiquez un mobile algérien ou un e-mail.',
+        'rejected' => 'Le message n’a pas pu être enregistré.',
     ],
     'footer' => [
         'note' => 'Algérie',

@@ -1,5 +1,7 @@
 @extends('layouts.storefront')
 
+@section('title', \App\Support\StoreConfig::homeTitle())
+
 @section('content')
     <section class="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-12 md:py-24">
         <div class="md:col-span-7">
@@ -83,7 +85,20 @@
     <section id="contact" class="border-t border-line">
         <div class="mx-auto max-w-6xl px-5 py-16">
             <h2 class="font-display text-3xl">{{ __('store.contact.title') }}</h2>
-            <p class="mt-4 max-w-md text-sm text-muted">{{ __('store.contact.empty') }}</p>
+            @if (\App\Support\StoreConfig::contact('phone') || \App\Support\StoreConfig::contact('email') || \App\Support\StoreConfig::contact('address'))
+                <dl class="mt-6 grid gap-3 text-sm sm:grid-cols-3">
+                    @if ($phone = \App\Support\StoreConfig::contact('phone'))
+                        <div><dt class="text-muted">{{ __('store.contact.phone') }}</dt><dd><a href="tel:{{ $phone }}">{{ $phone }}</a></dd></div>
+                    @endif
+                    @if ($email = \App\Support\StoreConfig::contact('email'))
+                        <div><dt class="text-muted">{{ __('store.contact.email') }}</dt><dd><a href="mailto:{{ $email }}">{{ $email }}</a></dd></div>
+                    @endif
+                    @if ($address = \App\Support\StoreConfig::contact('address'))
+                        <div><dt class="text-muted">{{ __('store.contact.address') }}</dt><dd>{{ $address }}</dd></div>
+                    @endif
+                </dl>
+            @endif
+            <livewire:storefront.contact-form />
         </div>
     </section>
 @endsection

@@ -3,8 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('store.name'))</title>
-    <meta name="description" content="@yield('description', __('store.meta.description'))">
+    <title>@yield('title', \App\Support\StoreConfig::name())</title>
+    <meta name="description" content="@yield('description', \App\Support\StoreConfig::homeDescription())">
+    @if ($favicon = \App\Support\StoreConfig::asset('brand.favicon'))
+        <link rel="icon" href="{{ $favicon }}">
+    @endif
     <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
     <link rel="alternate" hreflang="fr" href="{{ \App\Support\LocaleUrl::switch('fr') }}">
     <link rel="alternate" hreflang="ar" href="{{ \App\Support\LocaleUrl::switch('ar') }}">

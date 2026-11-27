@@ -6,13 +6,14 @@ use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ProductIndexController;
 use App\Support\LocaleUrl;
+use App\Support\StoreConfig;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     $preferred = request()->cookie('locale');
     $locale = LocaleUrl::isSupported(is_string($preferred) ? $preferred : null)
         ? $preferred
-        : config('app.locale', 'fr');
+        : StoreConfig::defaultLocale();
 
     return redirect('/'.$locale);
 });

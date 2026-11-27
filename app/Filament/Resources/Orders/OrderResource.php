@@ -57,6 +57,10 @@ class OrderResource extends Resource
                 TextColumn::make('reference')->label(__('admin.orders.reference'))->searchable()->sortable(),
                 TextColumn::make('customer_name')->label(__('admin.orders.customer'))->searchable(),
                 TextColumn::make('customer_phone')->label(__('admin.orders.phone'))->searchable(),
+                TextColumn::make('item.product_name')->label(__('admin.orders.product')),
+                TextColumn::make('item.size')->label(__('admin.variants.size')),
+                TextColumn::make('item.color_label')->label(__('admin.variants.color')),
+                TextColumn::make('item.quantity')->label(__('admin.orders.quantity')),
                 TextColumn::make('status')
                     ->label(__('admin.orders.status'))
                     ->badge()
@@ -64,7 +68,8 @@ class OrderResource extends Resource
                 TextColumn::make('wilaya_name')->label(__('admin.delivery.wilaya')),
                 TextColumn::make('total')
                     ->label(__('admin.orders.total'))
-                    ->formatStateUsing(fn (string $state): string => Money::format($state)),
+                    ->formatStateUsing(fn (string $state): string => Money::format($state))
+                    ->sortable(),
                 TextColumn::make('created_at')->label(__('admin.orders.placed'))->dateTime()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')

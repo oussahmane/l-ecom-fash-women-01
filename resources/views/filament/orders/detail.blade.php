@@ -21,14 +21,14 @@
 
     <section>
         <h3 class="text-sm font-semibold uppercase tracking-wide">{{ __('admin.orders.customer') }}</h3>
-        <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <dl class="record-sheet">
             <div><dt class="text-gray-500">{{ __('admin.orders.name') }}</dt><dd>{{ $order->customer_name }}</dd></div>
             <div><dt class="text-gray-500">{{ __('admin.orders.phone') }}</dt><dd><a href="tel:{{ $order->customer_phone }}">{{ $order->customer_phone }}</a></dd></div>
             <div><dt class="text-gray-500">{{ __('admin.delivery.wilaya') }}</dt><dd>{{ $order->wilaya_name }}</dd></div>
             <div><dt class="text-gray-500">{{ __('admin.delivery.commune') }}</dt><dd>{{ $order->commune_name }}</dd></div>
-            <div class="sm:col-span-2"><dt class="text-gray-500">{{ __('admin.orders.address') }}</dt><dd>{{ $order->delivery_address }}</dd></div>
+            <div class="record-wide"><dt class="text-gray-500">{{ __('admin.orders.address') }}</dt><dd>{{ $order->delivery_address }}</dd></div>
             @if ($order->customer_note)
-                <div class="sm:col-span-2"><dt class="text-gray-500">{{ __('admin.orders.customer_note') }}</dt><dd>{{ $order->customer_note }}</dd></div>
+                <div class="record-wide"><dt class="text-gray-500">{{ __('admin.orders.customer_note') }}</dt><dd>{{ $order->customer_note }}</dd></div>
             @endif
         </dl>
     </section>

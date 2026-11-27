@@ -105,7 +105,7 @@ Use the PHP binary selected for 8.4 or 8.5. `which php` inside the cPanel termin
 php artisan queue:work --stop-when-empty --max-time=55 --tries=3
 ```
 
-every minute without overlapping. That drains the database queue and exits. It is safe on shared hosting. Mail and Meta jobs use this queue. A missed cron delays them. It does not lose orders, because orders are committed before jobs are dispatched.
+every minute without overlapping. That drains the database queue and exits. It is safe on shared hosting. Mail, the admin database notifications, and later Meta jobs use this queue. A missed cron delays them. It does not lose orders or contact messages, because those rows are committed before notifications are dispatched.
 
 The scheduler also runs `php artisan queue:prune-failed --hours=168` weekly so `failed_jobs` does not grow forever. Leave `ORDER_NOTIFY_EMAIL` empty until a real desk address exists. `META_CAPI_ENABLED` stays false. Neither value is invented in the repository.
 
@@ -155,6 +155,8 @@ Keep the previous release directory. If a migration is backward-incompatible, re
 - `https://example.com/up` returns 200.
 - `/fr` renders the homepage.
 - `/admin` shows the login form and no registration link.
+- The owner can open `/admin/settings`. A manager or staff account receives 403.
 - A test order on a deliverable wilaya creates one row and one history row.
+- A contact message creates one `messages` row and does not create a public export file.
 - Cron log or `jobs` emptying confirms the scheduler ran.
 - `APP_DEBUG` is false by triggering a 404 and confirming the page hides the stack trace.
