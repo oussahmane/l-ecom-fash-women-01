@@ -58,7 +58,7 @@ Create the first administrator only with an artisan command. There is no public 
 php artisan app:create-admin
 ```
 
-That command is part of Phase 1 and is not available yet.
+The command asks for the name, email, and password. It creates one owner and stops if an owner already exists. Do not commit the password.
 
 ## Before go-live
 

@@ -3,12 +3,25 @@
 ## Authentication
 
 - Administrators are `users` rows. Customers do not have accounts.
-- Filament login is mounted at `/admin`. Registration is not enabled.
-- `User` must implement Filament's panel access check: the user is active and has the owner, manager, or staff role. This check is a Phase 1 task and is not in the scaffold yet. No administrator account exists yet.
-- The first account is created with `php artisan app:create-admin`, which will be added in Phase 1. It prompts for name, email, and password and assigns `owner`.
-- Passwords use Laravel's hashed cast.
-- Login attempts use Filament's rate limiting.
-- Password reset, when added, is available only to existing staff email addresses.
+- Filament login is mounted at `/admin/login`. There is no registration page and no public account route. `GET /admin/register` returns 404.
+- `User` implements `Filament\Models\Contracts\FilamentUser`. `canAccessPanel()` allows the request only when all of these are true: the panel id is `admin`, `is_active` is true, the user has the owner, manager, or staff role, and the user has `dashboard.access`.
+- A guest who opens `/admin` or `/admin/users` is redirected to `/admin/login`. An authenticated user who fails `canAccessPanel()` receives 403, including a direct request to those URLs.
+- Password reset is enabled for an existing staff email. Filament does not reveal whether the address exists. Reset does not create an account.
+- Passwords use Laravel's hashed cast. `Password::defaults()` requires at least 12 characters. The factory password used in tests is the framework's hashed `password` string and is not a production credential.
+- Login attempts use Filament's rate limiter. A successful login records `users.last_login_at`.
+- The administrator's `locale` (`fr` or `ar`) is applied by `SetAdminLocale` after authentication. Arabic renders the panel with `dir="rtl"`.
+
+### First owner
+
+No administrator is seeded. Create the first one on the server, after migrations:
+
+```bash
+php artisan app:create-admin
+```
+
+The command seeds roles and permissions, then prompts for the name, email, and password, and asks for the password again. It assigns `owner` and does not print the password. Non-interactive use passes `--name`, `--email`, and `--password`. Do not put that password in a committed file. The command stops if an owner already exists, so it cannot be used to add a second account or to replace the password. Further accounts are created by the owner in `/admin/users`.
+
+The last owner cannot be deleted, deactivated by themselves, or demoted. An owner cannot delete their own row.
 
 ## Authorization
 
@@ -16,6 +29,7 @@ Spatie Laravel Permission, guard `web`. Policies call permissions. Filament reso
 
 | Permission | Owner | Manager | Staff |
 | --- | --- | --- | --- |
+| dashboard.access | yes | yes | yes |
 | products.manage | yes | yes | |
 | categories.manage | yes | yes | |
 | delivery.manage | yes | yes | |
@@ -68,7 +82,7 @@ Production environment:
 - `SESSION_SAME_SITE=lax`
 - HTTPS only
 
-A security-headers middleware sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, and a Content-Security-Policy that allows the storefront, Livewire, and `connect.facebook.net` only after consent loads the pixel. The policy is added with the layout, not before the pixel design exists, so it is not a false sense of coverage today.
+`App\Http\Middleware\SecurityHeaders` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: SAMEORIGIN` on the storefront and the panel. Content-Security-Policy is not set yet. It will be added with the pixel work, so the header is not a false sense of coverage today.
 
 Validation errors are shown to visitors. Exception details are logged, not rendered, when debug is off.
 
@@ -94,4 +108,4 @@ cPanel backups are the supported restore path, plus a documented `mysqldump` com
 
 ## Current gap
 
-The installed panel can accept any future `users` row until `canAccessPanel` and the roles exist. Do not create a staff account before that check is merged.
+Panel access is enforced. No owner row is created by the application itself. Run `app:create-admin` once, on the machine that holds the database, when an operator is ready to hold that password. Catalog and order authorization will attach to the permissions above when those modules exist. Until then, a manager or staff member who signs in sees the dashboard and, for the owner only, user management.

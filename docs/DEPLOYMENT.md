@@ -74,7 +74,7 @@ MAIL_FROM_ADDRESS=...
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-`mariadb` is Laravel's driver for this database. It uses the same `pdo_mysql` extension. `app:create-admin` is added in Phase 1; the command is not in the tree yet.
+`mariadb` is Laravel's driver for this database. It uses the same `pdo_mysql` extension. `app:create-admin` creates the first owner after the migrations. It prompts for the password and does not store one in the repository.
 
 ```bash
 php artisan migrate --force

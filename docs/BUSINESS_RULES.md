@@ -17,6 +17,12 @@ These rules are binding. When a rule and a convenience shortcut disagree, the ru
 11. There is no stock quantity. Staff deactivate a product or a variant when it should stop selling.
 12. Product and category rows use soft deletes. Order snapshots remain if the catalog row is later removed.
 
+A variant price below 0.01 DZD is rejected. Public cards show the lowest active variant price. When active prices differ, the card says “À partir de” in French and “ابتداءً من” in Arabic. The product page shows the stored price of the selected active variant. JavaScript does not calculate that price.
+
+Catalog uploads accept JPEG, PNG, and WebP only, up to 4 MB, with a longest edge of 6000 px. A product image also needs a shortest edge of 600 px. The stored filename is random and the file is written under `public/uploads`. PHP GD is not installed, so the file is stored as uploaded. It is not resized, re-encoded, or stripped of metadata.
+
+The public order form is closed until Phase 3. The product page shows a disabled order action and does not submit an order.
+
 ## Customers and delivery
 
 13. A customer is identified by a normalized Algerian mobile number in E.164 form (`+213` then 5, 6, or 7, then eight digits).

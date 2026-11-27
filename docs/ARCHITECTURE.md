@@ -24,7 +24,7 @@ Verified install:
 
 Filament 5.12 requires Livewire 4 and supports Laravel 13 from Filament 5.4 onward. Spatie Translatable 6.15 requires PHP 8.4+ and Laravel 12 or 13. This machine is PHP 8.5, so that constraint is satisfied. A cPanel host must offer PHP 8.4 or 8.5 if this package set stays. Laravel itself accepts PHP 8.3, but `spatie/laravel-translatable` 6.15 does not. That is an intentional compatibility choice: translations stay on the maintained Spatie release, and the host must be PHP 8.4+.
 
-`php artisan test` passed the two skeleton examples after the install. The storefront tests do not exist yet.
+`php artisan test` covers authentication, authorization, localization, and the storefront shell. The suite uses SQLite in memory. `MARIADB_INTEGRATION=1 php artisan test --filter=MariaDbSchemaTest` reads `ecom_fash_wom_db_01` without migrating or writing.
 
 MariaDB 13.0.2 is the local server. The application connects to `ecom_fash_wom_db_01` with Laravel's `mariadb` driver. The database charset is `utf8mb4_unicode_ci`. Tests remain SQLite in memory.
 
@@ -40,32 +40,68 @@ One Laravel application. Blade renders the public HTML so product content is pre
 
 ```text
 app/
-  Actions/Orders/PlaceOrder.php
+  Actions/Orders/PlaceOrder.php          (Phase 3)
   Actions/Orders/TransitionOrderStatus.php
   Actions/Customers/UpsertCustomer.php
-  Console/CreateAdminCommand.php
-  Enums/OrderStatus.php
-  Filament/Resources, Pages, Widgets
-  Http/Controllers/Storefront
+  Authorization/PermissionMatrix.php
+  Console/Commands/CreateAdminCommand.php
+  Enums/StaffRole.php
+  Filament/Pages/Dashboard.php
+  Filament/Pages/EditProfile.php
+  Filament/Resources/Users
+  Filament/Resources/Categories
+  Filament/Resources/Products
+  Http/Controllers/Storefront/HomeController.php
+  Http/Controllers/Storefront/ProductIndexController.php
+  Http/Controllers/Storefront/ProductController.php
+  Http/Controllers/Storefront/CategoryController.php
+  Catalog/ImageStorage.php
+  Catalog/ReassignCategoryProducts.php
+  Livewire/Storefront/VariantPicker.php
   Http/Middleware/SetLocale.php
-  Http/Requests
-  Jobs/Marketing/SendMetaConversion.php
-  Models
-  Policies
-  Services/Catalog
-  Services/Delivery/DeliveryQuote.php
-  Services/Marketing/MetaConversionsClient.php
-  Services/Marketing/MetaUserDataHasher.php
+  Http/Middleware/SetAdminLocale.php
+  Http/Middleware/SecurityHeaders.php
+  Http/Requests                          (with the first write actions)
+  Models/User.php
+  Models/Category.php
+  Models/Product.php
+  Models/ProductImage.php
+  Models/ProductVariant.php
+  Policies/UserPolicy.php
+  Policies/CategoryPolicy.php
+  Policies/ProductPolicy.php
+  Support/LocaleUrl.php
   Support/Money.php
+  Support/UniqueSlug.php
 lang/fr, lang/ar
 resources/views/components
 resources/views/storefront
 resources/views/errors
+resources/views/filament/dashboard
 routes/web.php
+public/fonts
 public/uploads
 ```
 
-The skeleton directories `app/Http`, `app/Models`, `app/Providers/Filament`, `routes`, and `resources` already exist. The domain directories above are the target and are not created yet, apart from the Filament panel provider.
+Order, delivery, and Meta classes stay out of the tree until their phase. Controllers stay thin. Filament resources cover users, categories, and products.
+
+## Localization
+
+French is the default (`config/app.php` locale and fallback). Arabic is the second locale.
+
+- `GET /` redirects to `/fr` or `/ar`. The choice is the `locale` cookie when its value is `fr` or `ar`, otherwise French.
+- Public pages live under `/{locale}` with `whereIn` limited to those two values. `SetLocale` sets the application locale and queues the `locale` cookie for one year.
+- The language switcher replaces the first path segment and keeps the query string. Product and category URLs are `/{locale}/products/{slug}` and `/{locale}/categories/{slug}`. The slug is shared, so `/fr/products/robe-elegante` and `/ar/products/robe-elegante` are the same piece.
+- `dir` is `rtl` when the locale is `ar`, and `ltr` otherwise. The Arabic document uses Noto Naskh Arabic for body and display text. French display text uses Fraunces. UI text uses Outfit.
+- A missing public URL renders `errors.404` inside the storefront layout. If the first segment is `fr` or `ar`, that locale is used. `/admin` 404s stay with Filament.
+- Validation, auth, password, and pagination strings are real translations in `lang/fr` and `lang/ar`. The validation files follow Laravel-Lang MIT commit `8d5af55156159255a8df79d7a6ff9179a184cef5`. Store and admin copy is written for this shop. No placeholder translations are shipped.
+- The panel does not use the public prefix. `SetAdminLocale` reads `users.locale` after authentication.
+
+## Layouts
+
+The public shell is `resources/views/layouts/storefront.blade.php`. It includes the header, the mobile menu, the language switcher, the main region, and the footer. Social links render only when `STORE_INSTAGRAM_URL` or `STORE_FACEBOOK_URL` is set. Reusable pieces are `x-button`, `x-language-switcher`, `x-form.input`, `x-form.textarea`, `x-form.select`, and `x-loading`.
+
+The admin shell is the Filament panel. Brand text is `config('store.name')`. The primary color is `#6E3B3B`. Outfit and Noto Naskh Arabic are self-hosted from `public/fonts/brand.css` through Filament's local font provider, so the panel does not call a font CDN. The sidebar collapses on desktop. Navigation contains the dashboard, the catalog for `products.manage` and `categories.manage`, and Utilisateurs for `users.manage`. The dashboard view is `resources/views/filament/dashboard/home.blade.php`. It greets the signed-in person and does not show counts. Profile editing includes the locale.
 
 ## Request flow
 
@@ -73,18 +109,22 @@ Public routes live under `{locale}` where locale is `fr` or `ar`. A middleware s
 
 `PlaceOrder` is the single order writer. `TransitionOrderStatus` is the single status writer. Both open a transaction and append history. Notifications and Meta jobs are dispatched after commit.
 
-`Support\Money` wraps `brick/math`, which is already installed with Laravel. It accepts decimal strings and integers and returns decimal strings. It does not accept floats.
+`Support\Money` wraps `brick/math`, which is already installed with Laravel. It accepts decimal strings and integers and returns decimal strings. It does not accept floats. Catalog display uses a non-breaking space for thousands, a comma for a non-zero fraction, and the suffix `DZD`.
+
+`Catalog\ImageStorage` checks size, MIME type via `finfo`, and dimensions via `getimagesize`. It stores the original file on the `uploads` disk (`public/uploads`). It does not re-encode. `php-gd` is not installed.
+
+`Livewire\Storefront\VariantPicker` keeps the selected size and color and loads the matching active variant from the database when it renders. It has no price property.
 
 ## Storefront design system
 
-Implemented in Phase 1 and Phase 2, not in the current welcome page.
+The public layout uses these tokens in `resources/css/app.css`:
 
-- Background `#F6F3EE`, surface `#FFFCF8`, ink `#1A1814`, muted `#6F675E`, line `#E6E0D6`, accent `#6E3B3B` used for the order action.
-- Self-hosted fonts: Fraunces for headings, Outfit for UI text, Noto Naskh Arabic for Arabic. No Google Fonts request at runtime. The skeleton's Instrument Sans setting is replaced when the layout is built.
-- Tailwind spacing stays on a 4-pixel scale. Motion is limited to color, opacity, and small transforms.
-- Logical properties (`ms`, `me`, `ps`, `pe`, `text-start`) so Arabic alignment flips with `dir="rtl"`.
-- Product page: gallery and facts first, order form in reach, sticky mobile bar that scrolls to `#order-form`.
-- Filament's default amber primary and the Filament information widget are scaffold leftovers. The widget is removed when the real dashboard is built. The primary color moves to the same ink and rosewood pair.
+- Background `#F6F3EE`, surface `#FFFCF8`, ink `#1A1814`, muted `#6F675E`, line `#E6E0D6`, rosewood `#6E3B3B` and `#562E2E` for the order action.
+- Self-hosted fonts: Fraunces for French headings, Outfit for UI text, Noto Naskh Arabic for Arabic. Storefront faces are bundled by Vite from `@fontsource`. The panel uses the same faces from `public/fonts`. No Google Fonts request at runtime.
+- Tailwind spacing stays on a 4-pixel scale. Motion is limited to color and opacity.
+- Logical properties (`start`, `end`, `text-start`) so Arabic alignment flips with `dir="rtl"`.
+- The homepage is the house introduction, the active categories, featured products, new arrivals, and an empty contact statement. The collection sentence stays when no piece is published. It does not invent products or contact details.
+- The product page renders the gallery, title, description, and variant picker on the server. The order area is visible and disabled until Phase 3. There is no cart and no quantity field.
 
 ## Decisions
 
@@ -129,7 +169,7 @@ Implemented in Phase 1 and Phase 2, not in the current welcome page.
 | 1,541 communes and the April 2026 wilaya split are easy to get wrong | Seed wilaya codes from a list checked against the Journal officiel. Accept communes only from a reviewed import or manual entry. Delivery stays off until fees exist |
 | Consent reduces Meta match rate | Accepted. Documented for the media buyer. The owner can enable CAPI only after agreeing to the privacy note |
 | `Purchase` on delivery is later than media buyers expect | The status trigger is a setting. The default matches cash collected. The confirmation page does not emit `Purchase` |
-| Filament panel has no `canAccessPanel` yet | No staff user is created until Phase 1 adds the check |
+| A user row without a role could reach `/admin` | `canAccessPanel()` requires an active staff role and `dashboard.access`. Registration is off |
 | Node 26 is newer than many Vite guides | The lockfile installed Vite 8.4 and Tailwind 4.3 cleanly. Rebuild if a later Node change breaks the build |
 | cPanel `symlink()` disabled | Avoided by storing public images under `public/uploads` |
 | cPanel has no long-running process | `schedule:run` every minute invokes `queue:work --stop-when-empty` |

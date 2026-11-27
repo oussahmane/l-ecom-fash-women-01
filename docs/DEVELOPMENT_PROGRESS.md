@@ -21,44 +21,55 @@ No business feature was claimed as done in this phase.
 
 ## Phase 1 — Foundation
 
-Started 27 November 2026. The install steps below are done. Localization, roles, the design system, and the admin access check are not done.
+Completed 27 November 2026 and reviewed before Phase 2.
 
-Installed and locked:
+Installed and locked in Phase 0, then built on here:
 
 - `laravel/laravel` v13.11.0 with `laravel/framework` v13.44.1
-- `filament/filament` v5.12.0, panel id `admin`, path `/admin`, login enabled, registration omitted
+- `filament/filament` v5.12.0, panel id `admin`, path `/admin`, login and password reset enabled, registration omitted
 - `livewire/livewire` v4.4.10
 - `spatie/laravel-translatable` 6.15.0
-- `spatie/laravel-permission` 8.5.1, config and migration published
-- Tailwind CSS 4.3.5 and Vite 8.4.0, `package-lock.json` written
+- `spatie/laravel-permission` 8.5.1
+- Tailwind CSS 4.3.5 and Vite 8.4.0
 
-`php artisan test`: 2 passed (skeleton examples). Framework and permission migrations are applied to `ecom_fash_wom_db_01`.
+What this phase added:
 
-Files created by the installer, beyond the docs:
+- `User::canAccessPanel()` requires the admin panel, an active account, a staff role, and `dashboard.access`.
+- Roles owner, manager, and staff, with the permission matrix in [SECURITY.md](SECURITY.md). Seeded by `RoleAndPermissionSeeder`. No user rows are seeded.
+- `php artisan app:create-admin` creates the first owner. It refuses to run once an owner exists. The password is prompted, or passed as an option, and is never written into source.
+- French and Arabic storefront copy, Laravel validation, auth, pagination, and password strings. Public URLs are `/fr/` and `/ar/`. `/` redirects to the locale cookie or French. Arabic sets `dir="rtl"` and Noto Naskh Arabic.
+- Public layout: header, mobile menu, language switcher, footer, buttons, form controls, loading state, and a storefront 404.
+- Filament uses the store name, rosewood primary, self-hosted Outfit, a collapsible sidebar, profile locale, and a dashboard with no statistics. User management is limited to `users.manage`.
+- Incremental migration `2026_11_27_163000_add_profile_columns_to_users_table` adds `users.locale`, `users.is_active`, and `users.last_login_at`. Applied to `ecom_fash_wom_db_01`. No database was dropped or reset.
+- Feature tests cover panel access, roles, disabled registration, both locales, RTL, language switching, and the owner command. `tests/Feature/MariaDbSchemaTest.php` reads the live schema only when `MARIADB_INTEGRATION=1`.
 
-- Laravel skeleton
-- `app/Providers/Filament/AdminPanelProvider.php`
-- `bootstrap/providers.php` registers the panel
-- `config/permission.php`
-- `database/migrations/2026_11_27_160914_create_permission_tables.php`
-- `composer.json`, `composer.lock`, `package-lock.json`
+### Not in this phase
 
-The public homepage is still Laravel's welcome view. The Filament dashboard still contains the default account widget and Filament information widget. Those are scaffold, not the store.
-
-### Remaining in this phase
-
-- Add `canAccessPanel`, `locale`, and `is_active` on users.
-- Seed roles and permissions.
-- Add `app:create-admin`.
-- Set the locale middleware, `lang/fr`, `lang/ar`, and the RTL document shell.
-- Replace the welcome page with the storefront layout and design tokens.
-- Point `.env.example` at the MariaDB production shape. Done: local `.env` uses `ecom_fash_wom_db_01`.
-- Remove the Filament information widget when the first real dashboard page lands.
-- Run migrations on the configured database.
+- Catalog, products, categories, orders, customers, and messages.
+- Dashboard numbers. The dashboard states that those modules come later.
+- A real store name, phone, address, or social URL. `STORE_NAME` defaults to `Boutique` until the owner sets it. Social links stay hidden while their env values are empty.
+- Content-Security-Policy. The other security headers are in place. The pixel policy waits for Phase 5.
 
 ## Phase 2 — Catalog
 
-Not started. Categories, products, images, variants, activation rules, and the public shop.
+Completed 27 November 2026, pending review before Phase 3.
+
+What this phase added:
+
+- Incremental migrations `2026_11_27_190000_create_categories_table`, `190100_create_products_table`, `190200_create_product_images_table`, and `190300_create_product_variants_table`. Applied to `ecom_fash_wom_db_01`. No existing table was dropped, truncated, or rebuilt.
+- `Category`, `Product`, `ProductImage`, and `ProductVariant`, with Spatie translations, soft deletes on categories and products, and policies for `categories.manage` and `products.manage`.
+- Filament category and product resources. Products are created inactive and edited with variant and image relation managers. A category that still has products asks for a destination category before it is deleted.
+- `CategorySeeder` inserts Robe, Pantalon, Jupe, Pull, Ensemble, Chemise, and Vest once. A second run does not overwrite an edited or deactivated row.
+- Public pages: `/fr/products`, `/ar/products`, `/fr/categories/{slug}`, `/ar/categories/{slug}`, `/fr/products/{slug}`, `/ar/products/{slug}`. The slug is shared. Inactive or missing pieces return the storefront 404 with `noindex`.
+- Variant selection is a Livewire component. The price shown is the selected row in `product_variants`.
+- Uploads are validated and stored under `public/uploads` with a random filename. They are not resized, because PHP GD is not installed.
+- Feature tests cover categories, products, variants, the storefront, and catalog authorization. The MariaDB schema test also checks InnoDB, utf8mb4, `decimal(12,2)`, and the variant unique key when `MARIADB_INTEGRATION=1`.
+
+### Not in this phase
+
+- The order form, cart, delivery fees, and stock quantities.
+- Image resizing or metadata stripping.
+- Dashboard order counts.
 
 ## Phase 3 — Ordering
 
@@ -82,8 +93,8 @@ Not started. The procedure is written in [DEPLOYMENT.md](DEPLOYMENT.md) so later
 
 ## Known gaps
 
-- No staff access check yet. Do not create an administrator until it exists.
-- No GD, so image processing is not available on this machine.
-- MariaDB database `ecom_fash_wom_db_01` is connected. Schema work beyond the framework tables has not started.
+- PHP `gd` is not installed. Catalog uploads are validated and stored as originals. Resizing, re-encoding, and metadata stripping wait for `php-gd`.
+- MariaDB `ecom_fash_wom_db_01` has the framework tables, the permission tables, the user profile columns, and the four catalog tables. The seven categories are seeded. No administrator row is seeded. No product rows are seeded.
 - Wilaya and commune reference data are not seeded. They need a list checked against the Journal officiel and a reviewed commune import.
-- Store name, phone, address, and social links are not known yet. They will be empty settings, not invented contact details.
+- Store name, phone, address, and social links are not known yet. The public name comes from `STORE_NAME`. Social links come from `STORE_INSTAGRAM_URL` and `STORE_FACEBOOK_URL` and stay hidden when empty.
+- Product and category slugs are shared by `/fr` and `/ar`, as decided in D-13. Ordering is still Phase 3.

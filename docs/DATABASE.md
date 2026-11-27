@@ -6,6 +6,8 @@ Framework tables already created by the Laravel skeleton: `users`, `password_res
 
 Tests use SQLite in memory. SQL written for this schema must stay valid on both SQLite and MariaDB 10.11.
 
+Phase 2 migrated `categories`, `products`, `product_images`, and `product_variants` onto `ecom_fash_wom_db_01`. The remaining tables in this document are specified and are not created yet. Do not drop or rebuild the migrated tables to add them.
+
 ## users
 
 Administrators only.
@@ -94,6 +96,14 @@ Index: `(product_id, sort_order)`.
 | timestamps | | |
 
 Unique: `(product_id, size, color_code)`.
+
+Deletion, as implemented:
+
+- Soft-deleting a category is refused while any product, including a trashed product, still points at it. `ReassignCategoryProducts` moves those products and then soft-deletes the category in one transaction.
+- Soft-deleting a product keeps its images and variants. Public queries exclude trashed products.
+- Force-deleting a product removes image rows and their files, marks the product inactive, then deletes variants so the last-active-variant guard does not block the removal. The admin does not offer force delete.
+- `product_images.product_id` cascades only if the product row is removed by the database. `product_variants.product_id` is `RESTRICT`.
+- A published product cannot lose its last active variant. The application refuses that update or delete.
 
 ## wilayas
 
@@ -316,7 +326,9 @@ Index: `(subject_type, subject_id)`.
 
 ## Query rules
 
-- Public catalog queries eager-load the primary image and active variants.
-- Shop pages paginate. Homepage blocks load bounded sets.
+- Public catalog cards eager-load the primary image and category, and select the minimum and maximum active variant price. They do not load every image.
+- Product pages eager-load the gallery, the category, and the active variants. The variant picker reads the selected price from `product_variants` on each change.
+- Shop pages paginate 12 products. Homepage featured and new-arrival blocks load at most 8 each.
+- The active category list is cached for one hour under `catalog.active-categories` as a list of ids, then loaded in that order. The cache is configured to refuse arbitrary objects, so model instances are not stored. The key is forgotten when a category is saved, deleted, or restored.
 - Dashboard aggregates filter on indexed status and date columns.
 - Settings and the active category list are cached and cleared when an administrator saves them.

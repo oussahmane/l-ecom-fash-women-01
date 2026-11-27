@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use PDO;
+use Tests\TestCase;
+
+class MariaDbSchemaTest extends TestCase
+{
+    public function test_the_application_database_uses_innodb_and_utf8mb4(): void
+    {
+        if (getenv('MARIADB_INTEGRATION') !== '1') {
+            $this->markTestSkipped('Set MARIADB_INTEGRATION=1 to check the MariaDB schema.');
+        }
+
+        $settings = $this->envValues(['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD']);
+        $pdo = new PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $settings['DB_HOST'], $settings['DB_PORT'], $settings['DB_DATABASE']),
+            $settings['DB_USERNAME'],
+            $settings['DB_PASSWORD'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+
+        $table = $pdo->query(
+            "SELECT ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = ".$pdo->quote($settings['DB_DATABASE'])." AND TABLE_NAME = 'users'",
+        )->fetch(PDO::FETCH_ASSOC);
+
+        $this->assertSame('InnoDB', $table['ENGINE']);
+        $this->assertStringStartsWith('utf8mb4', $table['TABLE_COLLATION']);
+
+        $columns = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('locale', $columns);
+        $this->assertContains('is_active', $columns);
+        $this->assertContains('last_login_at', $columns);
+
+        foreach (['categories', 'products', 'product_images', 'product_variants'] as $name) {
+            $catalog = $pdo->query(
+                "SELECT ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = ".$pdo->quote($settings['DB_DATABASE'])." AND TABLE_NAME = ".$pdo->quote($name),
+            )->fetch(PDO::FETCH_ASSOC);
+
+            $this->assertSame('InnoDB', $catalog['ENGINE'], $name);
+            $this->assertStringStartsWith('utf8mb4', $catalog['TABLE_COLLATION'], $name);
+        }
+
+        $price = $pdo->query("SHOW COLUMNS FROM product_variants LIKE 'price'")->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame('decimal(12,2)', $price['Type']);
+
+        $indexes = $pdo->query('SHOW INDEX FROM product_variants')->fetchAll(PDO::FETCH_ASSOC);
+        $unique = array_values(array_filter($indexes, fn (array $index): bool => (int) $index['Non_unique'] === 0 && $index['Key_name'] !== 'PRIMARY'));
+        $columnsByIndex = [];
+
+        foreach ($unique as $index) {
+            $columnsByIndex[$index['Key_name']][] = $index['Column_name'];
+        }
+
+        $this->assertContains(['product_id', 'size', 'color_code'], array_values($columnsByIndex));
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    private function envValues(array $keys): array
+    {
+        $values = [];
+        $contents = file_get_contents(base_path('.env'));
+
+        foreach ($keys as $key) {
+            preg_match('/^'.preg_quote($key, '/').'=(.*)$/m', (string) $contents, $matches);
+            $values[$key] = trim($matches[1] ?? '', " \t\"'");
+        }
+
+        return $values;
+    }
+}

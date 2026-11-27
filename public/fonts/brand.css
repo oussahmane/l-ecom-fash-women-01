@@ -1,0 +1,79 @@
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./outfit-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./outfit-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./outfit-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./outfit-latin-ext-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./outfit-latin-ext-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./outfit-latin-ext-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Noto Naskh Arabic';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./noto-naskh-arabic-arabic-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Noto Naskh Arabic';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('./noto-naskh-arabic-arabic-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Noto Naskh Arabic';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('./noto-naskh-arabic-arabic-600-normal.woff2') format('woff2');
+}
+
+html.fi {
+    --font-family: 'Outfit', 'Noto Naskh Arabic', sans-serif !important;
+}
+
+html.fi[dir='rtl'] {
+    --font-family: 'Noto Naskh Arabic', 'Outfit', sans-serif !important;
+}
